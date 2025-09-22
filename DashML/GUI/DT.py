@@ -1336,11 +1336,13 @@ class MainApp(QWidget):
         source = params.get('source')
         if source == 'basecall':
             worker = BasecallWorker(
+                source,
                 params['lid'], params['contig'], params['basecall_path'],
                 params['modification'], params['modification2']
             )
         elif source == 'signal':
             worker = SignalWorker(
+                source,
                 params['lid'], params['contig'], params['signal_path'],
                 params['modification'], params['modification2']
             )
@@ -1375,7 +1377,7 @@ class MainApp(QWidget):
             self.load_basecall_section.basecall_graph2 = new_graph2
         else:
             layout = self.load_signal_section.signal_graphs_layout
-            old1, old2 = self.load_signal_section.signal_graph1, self.load_basecall_section.signal_graph2
+            old1, old2 = self.load_signal_section.signal_graph1, self.load_signal_section.signal_graph2
             new_graph1 = self.load_signal_section.create_sample_graph(
                 f"{source.capitalize()}: Average Signal Rates by Position", gpath1)
             new_graph2 = self.load_signal_section.create_sample_graph(
