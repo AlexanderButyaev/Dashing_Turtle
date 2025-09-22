@@ -5,6 +5,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from DashML.locks import PLOT_LOCK
 
 class Modification_Bias:
 
@@ -199,21 +200,21 @@ class Modification_Bias:
         df = df.loc[df['Number of Mismatches'] > df['Number of Mismatches'].mean()]
         df['Mismatches'] = df['Mismatches'] + df['Unmodified Structure']
         #print(df)
+        with PLOT_LOCK:
+            fig = df.plot(x='Position', y = 'Number of Mismatches', kind="bar", rot=45, title= curr_seq + " Mismatches by Structure", figsize=(12,8))
+            # fig = df.plot(kind="bar", rot=90, title="Modification Rates by Position", figsize=(12,8), stacked=True)
+            #### save plot #####
+            i = 0
+            score = df['Mismatches'].to_numpy()
+            for p in fig.patches:
+                fig.annotate(score[i], xy=(p.get_x(), p.get_height()))
+                i += 1
 
-        fig = df.plot(x='Position', y = 'Number of Mismatches', kind="bar", rot=45, title= curr_seq + " Mismatches by Structure", figsize=(12,8))
-        # fig = df.plot(kind="bar", rot=90, title="Modification Rates by Position", figsize=(12,8), stacked=True)
-        #### save plot #####
-        i = 0
-        score = df['Mismatches'].to_numpy()
-        for p in fig.patches:
-            fig.annotate(score[i], xy=(p.get_x(), p.get_height()))
-            i += 1
+            fig = plt.gcf()
 
-        fig = plt.gcf()
+            if not os.path.exists(self.save_path):
+                os.makedirs(self.save_path)
 
-        if not os.path.exists(self.save_path):
-            os.makedirs(self.save_path)
-
-        figname = os.path.join(self.save_path + '/'+ curr_seq + '_' + 'Position_Structure_Modification_Rate' + '.png')
-        fig.savefig(figname)
+            figname = os.path.join(self.save_path + '/'+ curr_seq + '_' + 'Position_Structure_Modification_Rate' + '.png')
+            fig.savefig(figname)
         #plt.show)

@@ -5,6 +5,8 @@ import math
 import numpy as np
 import pandas as pd
 import matplotlib
+
+from DashML.locks import PLOT_LOCK
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -86,15 +88,16 @@ def get_clusters(X, seq, read_list, tit, clust_num):
     df = pd.DataFrame(columns=['read_id', 'cluster'])
     df['read_id'] = read_list
     df['cluster'] = model.labels_
-    # plot the top three levels of the dendrogram
-    plt.figure(figsize=(10, 7))
-    plt.title("KMeans Hierarchical Clustering Dendrogram")
-    plt.xlabel("Number of points in node (or index of point).")
-    ax = plt.gca()
-    plot_dendrogram(model, truncate_mode="level", p=5, ax=ax)
-    img_path = save_path + seq + tit + "_dendrogram.png"
-    plt.savefig(img_path, dpi=600)
-    #plt.showblock=False)
+    with PLOT_LOCK:
+        # plot the top three levels of the dendrogram
+        plt.figure(figsize=(10, 7))
+        plt.title("KMeans Hierarchical Clustering Dendrogram")
+        plt.xlabel("Number of points in node (or index of point).")
+        ax = plt.gca()
+        plot_dendrogram(model, truncate_mode="level", p=5, ax=ax)
+        img_path = save_path + seq + tit + "_dendrogram.png"
+        plt.savefig(img_path, dpi=600)
+        #plt.showblock=False)
     return df, img_path
 
 
@@ -106,27 +109,29 @@ def clustermap(X, seq='HCV', tit='Kmeans'):
     print(z_col.shape)
     z_row = linkage(squareform(X), method='complete')
     print(z_row.shape)
-    g = sns.clustermap(data=X, row_linkage=z_row, col_linkage=z_col, figsize = (8,8))
-    #g.ax_heatmap.set_xlabel("Cluster Labels", labelpad=1, fontweight='extra bold')
-    #g.ax_heatmap.set_ylabel("Clusters Labels", labelpad=1, fontweight='extra bold')
-    #plt.title(tit + " Inter-Cluster Distances ")
-    plt.ylabel("Distance (Min-Max)")
-    g.savefig(save_path + seq + tit + '_clustermap.png', dpi=600)
-    #plt.showblock=False)
-    #print(dir(g))
-    #print(g.data2d)
+    with PLOT_LOCK:
+        g = sns.clustermap(data=X, row_linkage=z_row, col_linkage=z_col, figsize = (8,8))
+        #g.ax_heatmap.set_xlabel("Cluster Labels", labelpad=1, fontweight='extra bold')
+        #g.ax_heatmap.set_ylabel("Clusters Labels", labelpad=1, fontweight='extra bold')
+        #plt.title(tit + " Inter-Cluster Distances ")
+        plt.ylabel("Distance (Min-Max)")
+        g.savefig(save_path + seq + tit + '_clustermap.png', dpi=600)
+        #plt.showblock=False)
+        #print(dir(g))
+        #print(g.data2d)
     return
 
 
 def corrmatrix(seq='HCV', data=None, tit="Kmeans"):
-    g = sns.heatmap(np.corrcoef(data))
-    g.set_xlabel("Reads")
-    g.set_ylabel("Reads")
-    g.set_title( "Kmeans Read Correlations")
-    g.get_figure().savefig(save_path + seq + tit + '_read_corr_matrix.png', dpi=600)
-    img_path = save_path + seq + tit + '_read_corr_matrix.png'
-    #plt.showblock=False)
-    #print(np.corrcoef(data))
+    with PLOT_LOCK:
+        g = sns.heatmap(np.corrcoef(data))
+        g.set_xlabel("Reads")
+        g.set_ylabel("Reads")
+        g.set_title( "Kmeans Read Correlations")
+        g.get_figure().savefig(save_path + seq + tit + '_read_corr_matrix.png', dpi=600)
+        img_path = save_path + seq + tit + '_read_corr_matrix.png'
+        #plt.showblock=False)
+        #print(np.corrcoef(data))
     return img_path
 
 #### kmeans to get centroids ####
@@ -164,22 +169,23 @@ def get_centroids(X, clusters, seq):
 
 ###### Heatmap of Reads Against Summed Reactivity Across different Metrics ######
 def heatmap(df, seq, tit):
-    fig = plt.gcf()
-    plt.figure(figsize=(60, 60))
-    ax = plt.gca()
-    df = df[['position', 'contig', 'read_id', 'Reactivity']]
-    result = df.pivot(index="position", columns="read_id", values="Reactivity")
-    seq_len = len(df['position'].unique())
-    sns.heatmap(result, cmap='crest',
-                      yticklabels=range(0,seq_len), ax=ax)
-    plt.yticks(fontsize=10)
-    plt.xticks(fontsize=10)
-    plt.xlabel("Read Number", fontsize=100, weight='bold')
-    plt.ylabel("Position", fontsize=100, weight='bold')
-    plt.title(seq + " Reactivity", fontsize=100, weight='bold')
     img_path = save_path + seq + tit + '_heatmap.png'
-    plt.savefig(img_path, dpi=300)
-    #plt.showblock=False)
+    with PLOT_LOCK:
+        fig = plt.gcf()
+        plt.figure(figsize=(60, 60))
+        ax = plt.gca()
+        df = df[['position', 'contig', 'read_id', 'Reactivity']]
+        result = df.pivot(index="position", columns="read_id", values="Reactivity")
+        seq_len = len(df['position'].unique())
+        sns.heatmap(result, cmap='crest',
+                        yticklabels=range(0,seq_len), ax=ax)
+        plt.yticks(fontsize=10)
+        plt.xticks(fontsize=10)
+        plt.xlabel("Read Number", fontsize=100, weight='bold')
+        plt.ylabel("Position", fontsize=100, weight='bold')
+        plt.title(seq + " Reactivity", fontsize=100, weight='bold')
+        plt.savefig(img_path, dpi=300)
+        #plt.showblock=False)
     return img_path
 
 

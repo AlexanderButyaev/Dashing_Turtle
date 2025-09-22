@@ -1,6 +1,8 @@
 import sys, os
 import numpy as np
 import matplotlib
+
+from DashML.locks import PLOT_LOCK
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import platform
@@ -210,27 +212,28 @@ def get_graph_ave(lids):
     df.rename(columns={'Rnafold_shape_reactivity': 'Reactivity'}, inplace=True)
     seq_name = 'AverageReactivity_' + df['contig'].unique()[0] + '_' + str.replace(str(lids), ',', '-')
     filtered_df = df[(df['position'] >= 0) & (df['position'] <= 100)]
-    ax = filtered_df.plot.bar(x='position', y='Reactivity', legend=False, figsize=(8, 2), width=0.8)
-    # Set the y-axis minimum
-    ax.set_ylim(0, 2)
-    # Set ticks only every 5th position
-    positions = df['position'].values
-    tick_indices = np.arange(0, len(positions), 5)  # every 5th bar
-    ax.set_xticks(tick_indices)
-    ax.set_xticklabels([positions[i] for i in tick_indices], rotation=45, fontsize=6)
-    ax.tick_params(axis='y', labelsize=6)
-    ax.set_xlabel('Position', fontsize=8)
-    ax.set_ylabel('Reactivity', fontsize=8)
-    ax.set_title('Average Predicted Reactivity', fontsize=9)
-    subdir = output / "Figures"
-    subdir.mkdir(parents=True, exist_ok=True)
-    figname1 = subdir / f"{seq_name}.png"
-    figname1 = str(figname1.resolve())
-    fig = ax.get_figure()
-    fig.tight_layout()
-    plt.savefig(figname1)
-    plt.close(fig)
-    ##plt.show)
+    with PLOT_LOCK:
+        ax = filtered_df.plot.bar(x='position', y='Reactivity', legend=False, figsize=(8, 2), width=0.8)
+        # Set the y-axis minimum
+        ax.set_ylim(0, 2)
+        # Set ticks only every 5th position
+        positions = df['position'].values
+        tick_indices = np.arange(0, len(positions), 5)  # every 5th bar
+        ax.set_xticks(tick_indices)
+        ax.set_xticklabels([positions[i] for i in tick_indices], rotation=45, fontsize=6)
+        ax.tick_params(axis='y', labelsize=6)
+        ax.set_xlabel('Position', fontsize=8)
+        ax.set_ylabel('Reactivity', fontsize=8)
+        ax.set_title('Average Predicted Reactivity', fontsize=9)
+        subdir = output / "Figures"
+        subdir.mkdir(parents=True, exist_ok=True)
+        figname1 = subdir / f"{seq_name}.png"
+        figname1 = str(figname1.resolve())
+        fig = ax.get_figure()
+        fig.tight_layout()
+        plt.savefig(figname1)
+        plt.close(fig)
+        ##plt.show)
 
     # print current data
     subdir = output / "Data"
@@ -245,31 +248,32 @@ def get_graph_ave(lids):
     df = df.rename(columns={'Base_pair_prob': 'Base Pairing Prob.'})
     filtered_df = filtered_df.rename(columns={'Base_pair_prob': 'Base Pairing Prob.'})
     seq_name = 'AveMaxBasePairingProbability_' + df['contig'].unique()[0] + '_' + str.replace(str(lids), ',', '-')
-    ax = filtered_df.plot.bar(
-        x='position', y='Base Pairing Prob.', legend=False,
-        figsize=(8, 2), width=0.8
-    )
-    # Set the y-axis minimum
-    ax.set_ylim(0, 1)
-    # Set ticks only every 5th position
-    positions = df['position'].values
-    tick_indices = np.arange(0, len(positions), 5)  # every 5th bar
-    ax.set_xticks(tick_indices)
-    ax.set_xticklabels([positions[i] for i in tick_indices], rotation=45, fontsize=8)
-    # Set font size on y-axis ticks
-    ax.tick_params(axis='y', labelsize=8)
-    ax.set_xlabel('Position', fontsize=8)
-    ax.set_ylabel('Probability', fontsize=8)
-    ax.set_title('Ave. Max Base Pairing Prob. (ViennaRNA)', fontsize=9)
-    subdir = output / "Figures"
-    subdir.mkdir(parents=True, exist_ok=True)
-    figname2 = subdir / f"{seq_name}.png"
-    figname2 = str(figname2.resolve())
-    fig = ax.get_figure()
-    fig.tight_layout()
-    plt.savefig(figname2)
-    plt.close(fig)
-    # #plt.show)
+    with PLOT_LOCK:
+        ax = filtered_df.plot.bar(
+            x='position', y='Base Pairing Prob.', legend=False,
+            figsize=(8, 2), width=0.8
+        )
+        # Set the y-axis minimum
+        ax.set_ylim(0, 1)
+        # Set ticks only every 5th position
+        positions = df['position'].values
+        tick_indices = np.arange(0, len(positions), 5)  # every 5th bar
+        ax.set_xticks(tick_indices)
+        ax.set_xticklabels([positions[i] for i in tick_indices], rotation=45, fontsize=8)
+        # Set font size on y-axis ticks
+        ax.tick_params(axis='y', labelsize=8)
+        ax.set_xlabel('Position', fontsize=8)
+        ax.set_ylabel('Probability', fontsize=8)
+        ax.set_title('Ave. Max Base Pairing Prob. (ViennaRNA)', fontsize=9)
+        subdir = output / "Figures"
+        subdir.mkdir(parents=True, exist_ok=True)
+        figname2 = subdir / f"{seq_name}.png"
+        figname2 = str(figname2.resolve())
+        fig = ax.get_figure()
+        fig.tight_layout()
+        plt.savefig(figname2)
+        plt.close(fig)
+        # #plt.show)
 
     # print current data
     subdir = output / "Data"

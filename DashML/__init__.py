@@ -5,4 +5,7 @@ from DashML import Landscape
 from DashML import Database_fx
 from DashML import Basecall
 
-__all__ = ["Predict", "GUI", "Landscape", "Basecall", "UI"]
+# central locking mechanism for thread-safe plotting
+from DashML import locks
+
+__all__ = ["Predict", "GUI", "Landscape", "Basecall", "UI", "locks"]

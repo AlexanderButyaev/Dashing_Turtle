@@ -8,6 +8,7 @@ import varnaapi
 from importlib.resources import files
 import DashML.Database_fx.Insert_DB as dbins
 import DashML.Database_fx.Select_DB as dbsel
+from DashML.locks import PLOT_LOCK
 
 ######### Draws Varna Images of Predicted Secondary Structures #####
 # TODO: Different from Native Images
@@ -74,23 +75,24 @@ def get_vplot(lids):
         print(out)
         clusters = df['cluster'].unique()
         for cluster in clusters:
-            print(cluster)
-            ss = str(df.loc[df['cluster'] == cluster, 'secondary'].unique()[0])
-            v = varnaapi.Structure(structure=ss, sequence=sequence)
-            v.update(resolution=10, zoom=1)
-            out_fig = out + seq + "_" + str(cluster) + ".png"
-            save_bpseq(seq, seqlen, cluster, v, out)
+            with PLOT_LOCK:
+                print(cluster)
+                ss = str(df.loc[df['cluster'] == cluster, 'secondary'].unique()[0])
+                v = varnaapi.Structure(structure=ss, sequence=sequence)
+                v.update(resolution=10, zoom=1)
+                out_fig = out + seq + "_" + str(cluster) + ".png"
+                save_bpseq(seq, seqlen, cluster, v, out)
 
-            # annotating high reactivity regions.
-            # v.add_highlight_region(11, 21)
-            # v.add_colormap(values=np.arange(1, 10), vmin=30, vmax=40, style='bw')
-            # values is an array where each position indicates color 0-n
-            # overall style is applied
-            # annotating interactions
-            # v.add_colormap(values=[2,5,5,5,5, 0, 0, 0, 0, 3,3 ,3],style='energy')
-            # v.add_aux_BP(1, 10, color='red')
-            v.savefig(out_fig)
-            v.show()
+                # annotating high reactivity regions.
+                # v.add_highlight_region(11, 21)
+                # v.add_colormap(values=np.arange(1, 10), vmin=30, vmax=40, style='bw')
+                # values is an array where each position indicates color 0-n
+                # overall style is applied
+                # annotating interactions
+                # v.add_colormap(values=[2,5,5,5,5, 0, 0, 0, 0, 3,3 ,3],style='energy')
+                # v.add_aux_BP(1, 10, color='red')
+                v.savefig(out_fig)
+                v.show()
             # sys.exit(0)
 
     # dataframes of centroids

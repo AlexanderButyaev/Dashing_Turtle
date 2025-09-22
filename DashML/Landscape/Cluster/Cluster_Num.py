@@ -5,6 +5,8 @@ import math
 import numpy as np
 import pandas as pd
 import matplotlib
+
+from DashML.locks import PLOT_LOCK
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -77,33 +79,35 @@ def distancematrix_means(df, seq='hcv'):
 def optimal_dendrogram(X, seq, tit, linkage_method='complete', threshold='auto', percent=.2):
     distance_matrix = pdist(X)
     Z = linkage(distance_matrix, method=linkage_method)
+    img_path = save_path + seq + tit + '_dendrogram.png'
+    with PLOT_LOCK:
+        plt.figure(figsize=(8, 5))
+        dendrogram(Z)
 
-    plt.figure(figsize=(8, 5))
-    dendrogram(Z)
+        if 'kmeans' in tit:
+            percent = .45
 
-    if 'kmeans' in tit:
-        percent = .45
+        if threshold == 'auto':
+            max_height = np.max(Z[:, 2])
+            threshold_val = percent * max_height
+            num_clusters = np.sum(Z[:, 2] > threshold_val) + 1
+            plt.axhline(y=threshold_val, color='r', linestyle='--',
+                        label=f'{int(percent * 100)}% Height = {threshold_val:.2f}')
+            plt.legend()
+            print(f"Estimated number of clusters at {percent * 100}% height threshold: {num_clusters}")
 
-    if threshold == 'auto':
-        max_height = np.max(Z[:, 2])
-        threshold_val = percent * max_height
-        num_clusters = np.sum(Z[:, 2] > threshold_val) + 1
-        plt.axhline(y=threshold_val, color='r', linestyle='--',
-                    label=f'{int(percent * 100)}% Height = {threshold_val:.2f}')
-        plt.legend()
-        print(f"Estimated number of clusters at {percent * 100}% height threshold: {num_clusters}")
+        elif isinstance(threshold, (int, float)):
+            num_clusters = np.sum(Z[:, 2] > threshold) + 1
+            plt.axhline(y=threshold, color='r', linestyle='--', label=f'Threshold = {threshold}')
+            plt.legend()
+            print(f"Estimated number of clusters at threshold {threshold}: {num_clusters}")
 
-    elif isinstance(threshold, (int, float)):
-        num_clusters = np.sum(Z[:, 2] > threshold) + 1
-        plt.axhline(y=threshold, color='r', linestyle='--', label=f'Threshold = {threshold}')
-        plt.legend()
-        print(f"Estimated number of clusters at threshold {threshold}: {num_clusters}")
-
-    plt.title('Dendrogram')
-    plt.xlabel('Read Index')
-    plt.ylabel('Distance')
-    plt.savefig(save_path + seq + tit + '_dendrogram.png', dpi=300)
-    #plt.showblock=False)
+        plt.title('Dendrogram')
+        plt.xlabel('Read Index')
+        plt.ylabel('Distance')
+        plt.savefig(img_path, dpi=300)
+        #plt.showblock=False)
+    return img_path
 
 
 def get_optimal_clusters(X, seq, read_list, tit, plot=False):
@@ -137,26 +141,28 @@ def get_optimal_clusters(X, seq, read_list, tit, plot=False):
         #print('Silhouette Score:', silhouette, "WSS:", wss)
 
     print('Silhouette Score:', len(s_scores), "WSS:", len(wss_values))
+    img_sil = save_path + seq + tit + '_Silhouette.png'
+    img_wss = save_path + seq + tit + '_WSS.png'
     if plot:
-        # Plot Elbow Curve
-        plt.figure(figsize=(6, 4))
-        plt.plot( c_scores, s_scores, marker='o', label='Silhouette Score')
-        plt.title('Elbow Method using Silhouette Score')
-        plt.xlabel('Number of Clusters')
-        plt.ylabel('Score')
-        img_sil = save_path + seq + tit + '_Silhouette.png'
-        plt.savefig(img_sil, dpi=300)
-        #plt.showblock=False)
-
-        # Plot Elbow Curve
-        plt.figure(figsize=(6, 4))
-        plt.plot( c_scores, wss_values, marker='*', label='WSS')
-        plt.title('Elbow Method using WSS')
-        plt.xlabel('Number of Clusters')
-        plt.ylabel('Score')
-        img_wss = save_path + seq + tit + '_WSS.png'
-        plt.savefig(img_wss, dpi=300)
-        #plt.showblock=False)
+        with PLOT_LOCK:
+            # Plot Elbow Curve
+            plt.figure(figsize=(6, 4))
+            plt.plot( c_scores, s_scores, marker='o', label='Silhouette Score')
+            plt.title('Elbow Method using Silhouette Score')
+            plt.xlabel('Number of Clusters')
+            plt.ylabel('Score')
+            plt.savefig(img_sil, dpi=300)
+            #plt.showblock=False)
+            
+        with PLOT_LOCK:
+            # Plot Elbow Curve
+            plt.figure(figsize=(6, 4))
+            plt.plot( c_scores, wss_values, marker='*', label='WSS')
+            plt.title('Elbow Method using WSS')
+            plt.xlabel('Number of Clusters')
+            plt.ylabel('Score')
+            plt.savefig(img_wss, dpi=300)
+            #plt.showblock=False)
     return img_sil, img_wss
 
 def den_array(df, plot=True):

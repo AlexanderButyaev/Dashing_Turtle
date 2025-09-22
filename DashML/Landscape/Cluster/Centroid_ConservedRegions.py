@@ -14,6 +14,7 @@ from importlib.resources import files
 import varnaapi
 import DashML.Database_fx.Insert_DB as dbins
 import DashML.Database_fx.Select_DB as dbsel
+from DashML.locks import PLOT_LOCK
 
 #### Must Load Varna Jar locally #####
 varna_path = files("DashML.Varna") / "VARNAv3-93.jar"
@@ -143,29 +144,30 @@ def save_bpseq(lid, seq, seqlen, structure, metric):
     return
 
 def get_vplot(lid, seq, seq_len, sequence, ss, cons_ss, cons_bp, metric):
-    v = varnaapi.Structure(structure=ss, sequence=sequence)
-    v.update(resolution=10, zoom=1, algorithm='radiate', flat=True)
-    save_bpseq(lid, seq, seqlen=seq_len, structure=v, metric=metric)
-    out_fig = save_path + str(lid) + "_" + seq + "_" + metric + "_conserved.png"
-    v.dump_param(save_path + str(lid) + "_" + seq + "_" + metric + "_conserved.yml")
-    #annotating high reactivity regions.
-    for r in cons_ss:
-        if r < seq_len:
-            r = r + 1
-        v.add_highlight_region(r, r, fill='#f16849', outline='#f16849')
-    #conserved inaccessible regions
-    for r in cons_bp:
-        if r < seq_len:
-            r = r + 1
-        v.add_highlight_region(r, r, fill='#c5def2', outline='#c5def2')
-    #v.add_colormap(values=np.arange(1, 10), vmin=30, vmax=40, style='bw')
-    #values is an array where each position indicates color 0-n
-    #overall style is applied
-    # annotating interactions
-    cmap = np.ones(seq_len)
-    v.add_colormap(values=[3], style='energy')
-    #v.add_aux_BP(1, 10, color='red')
-    v.savefig(out_fig)
+    with PLOT_LOCK:
+        v = varnaapi.Structure(structure=ss, sequence=sequence)
+        v.update(resolution=10, zoom=1, algorithm='radiate', flat=True)
+        save_bpseq(lid, seq, seqlen=seq_len, structure=v, metric=metric)
+        out_fig = save_path + str(lid) + "_" + seq + "_" + metric + "_conserved.png"
+        v.dump_param(save_path + str(lid) + "_" + seq + "_" + metric + "_conserved.yml")
+        #annotating high reactivity regions.
+        for r in cons_ss:
+            if r < seq_len:
+                r = r + 1
+            v.add_highlight_region(r, r, fill='#f16849', outline='#f16849')
+        #conserved inaccessible regions
+        for r in cons_bp:
+            if r < seq_len:
+                r = r + 1
+            v.add_highlight_region(r, r, fill='#c5def2', outline='#c5def2')
+        #v.add_colormap(values=np.arange(1, 10), vmin=30, vmax=40, style='bw')
+        #values is an array where each position indicates color 0-n
+        #overall style is applied
+        # annotating interactions
+        cmap = np.ones(seq_len)
+        v.add_colormap(values=[3], style='energy')
+        #v.add_aux_BP(1, 10, color='red')
+        v.savefig(out_fig)
     #v.show()
 
 

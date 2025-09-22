@@ -3,6 +3,8 @@ import platform
 import numpy as np
 import pandas as pd
 import matplotlib
+
+from DashML.locks import PLOT_LOCK
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -95,49 +97,56 @@ def get_native_rx(lid):
 
 ###### Correlation between Representatives Centroids ######
 def corrmatrixh(seq='HCV', data=None, tit="Hamming", clust_num=5):
-    plt.clf()
-    plt.figure(figsize=(20, 20))
-    print(data.shape)
-    arr = np.zeros((clust_num, clust_num))
-    for i in range(0, clust_num-1):
-        for j in range(0, clust_num-1):
-            arr[i,j] = adjusted_mutual_info_score(data[i,:], data[j,:])
-    g = sns.heatmap(arr, annot=True)
-    g.set_xlabel("Clusters")
-    g.set_ylabel("Clusters")
-    g.set_title( tit + " Cluster Correlations (Adjusted Mutual Information)")
-    g.get_figure().savefig(save_path + seq +'_'+ tit + '_corr_matrix.png', dpi=600)
-    #plt.showblock=False)
-    #print(np.corrcoef(data))
+    img_path = save_path + seq +'_'+ tit + '_corr_matrix.png'
+    with PLOT_LOCK:
+        plt.clf()
+        plt.figure(figsize=(20, 20))
+        print(data.shape)
+        arr = np.zeros((clust_num, clust_num))
+        for i in range(0, clust_num-1):
+            for j in range(0, clust_num-1):
+                arr[i,j] = adjusted_mutual_info_score(data[i,:], data[j,:])
+        g = sns.heatmap(arr, annot=True)
+        g.set_xlabel("Clusters")
+        g.set_ylabel("Clusters")
+        g.set_title( tit + " Cluster Correlations (Adjusted Mutual Information)")
+        g.get_figure().savefig(img_path, dpi=600)
+        #plt.showblock=False)
+        #print(np.corrcoef(data))
+    return img_path
 
 def corrmatrixk(seq='HCV', data=None, tit="Kmeans", clust_num=5):
-    plt.clf()
-    plt.figure(figsize=(20, 20))
-    arr = np.zeros((clust_num, clust_num))
-    for i in range(0, clust_num - 1):
-        for j in range(0, clust_num - 1):
-            arr[i, j] = adjusted_mutual_info_score(data[i, :], data[j, :])
-    #g = sns.heatmap(np.nan_to_num(np.corrcoef(data)), annot=True)
-    g = sns.heatmap(arr, annot=True)
-    g.set_xlabel("Clusters")
-    g.set_ylabel("Clusters")
-    g.set_title( tit + " Cluster Correlations (Adjusted Mutual Information)")
     img_path = save_path + seq +'_'+ tit + '_corr_matrix.png'
-    g.get_figure().savefig(img_path, dpi=600)
-    #plt.showblock=False)
+    with PLOT_LOCK:
+        plt.clf()
+        plt.figure(figsize=(20, 20))
+        arr = np.zeros((clust_num, clust_num))
+        for i in range(0, clust_num - 1):
+            for j in range(0, clust_num - 1):
+                arr[i, j] = adjusted_mutual_info_score(data[i, :], data[j, :])
+        #g = sns.heatmap(np.nan_to_num(np.corrcoef(data)), annot=True)
+        g = sns.heatmap(arr, annot=True)
+        g.set_xlabel("Clusters")
+        g.set_ylabel("Clusters")
+        g.set_title( tit + " Cluster Correlations (Adjusted Mutual Information)")
+        g.get_figure().savefig(img_path, dpi=600)
+        #plt.showblock=False)
     return img_path
 
 
 
 ###### Heatmap of Cluster Representatives Against native structure ######
 def heatmap(X, seq="HCV", method="Kmeans"):
-    fig = plt.gcf()
-    plt.figure(figsize=(20, 8))
-    plt.title( seq + " " + method + " Centroid Distance from Native Structure.\n")
-    ax = sns.heatmap(X, cmap='crest', annot=True, square=True)
-    ax.set(xlabel="Clusters", ylabel=seq)
-    plt.savefig(save_path + seq + '_' + method + '_heatmap.png', dpi=600)
-    #plt.show)
+    img_path = save_path + seq + '_' + method + '_heatmap.png'
+    with PLOT_LOCK:
+        fig = plt.gcf()
+        plt.figure(figsize=(20, 8))
+        plt.title( seq + " " + method + " Centroid Distance from Native Structure.\n")
+        ax = sns.heatmap(X, cmap='crest', annot=True, square=True)
+        ax.set(xlabel="Clusters", ylabel=seq)
+        plt.savefig(img_path, dpi=600)
+        #plt.show)
+    return img_path
 
 
 def den_array(lids, native_lid, plot=True):
