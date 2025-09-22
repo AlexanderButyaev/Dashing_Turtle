@@ -1,8 +1,6 @@
 import os
 
-# Must be set before importing matplotlib or anything that might import pyplot
-os.environ.setdefault("MPLBACKEND", "Agg")
-os.environ.setdefault("QT_API", "pyqt6")
+os.environ.setdefault("QT_API", "PyQt6")
 
 import re
 import sys
@@ -17,17 +15,27 @@ import DashML.GUI
 import DashML.Database_fx.Insert_DB as dbins
 import DashML.Database_fx.Select_DB as dbsel
 from PyQt6.QtWidgets import (
-    QApplication, QWidget, QFrame, QVBoxLayout, QHBoxLayout,
-    QLabel, QPushButton, QCheckBox, QLineEdit, QFileDialog, QSizePolicy,
-    QScrollArea, QMessageBox, QComboBox
+    QApplication,
+    QWidget,
+    QFrame,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QCheckBox,
+    QLineEdit,
+    QFileDialog,
+    QSizePolicy,
+    QScrollArea,
+    QMessageBox,
+    QComboBox,
 )
-from PyQt6.QtCore import Qt,QTimer, QObject, pyqtSignal, QThread
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from PyQt6.QtCore import Qt, QTimer, QObject, pyqtSignal, QThread
+
 import matplotlib.image as mpimg
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
+
 
 class SelectSampleSection(QFrame):
     sample_changed = pyqtSignal()
@@ -57,11 +65,19 @@ class SelectSampleSection(QFrame):
         self.id_input.setReadOnly(True)
         self.id_input.setStyleSheet("background-color: #D3D3D3;")
         self.contig_combo = QComboBox()
-        self.df['combo'] = self.df["ID"].astype(str) + " " + self.df["contig"] + " " + self.df["type1"] + " " + self.df["type2"]
-        self.contig_combo.addItems(self.df['combo'])
+        self.df["combo"] = (
+            self.df["ID"].astype(str)
+            + " "
+            + self.df["contig"]
+            + " "
+            + self.df["type1"]
+            + " "
+            + self.df["type2"]
+        )
+        self.contig_combo.addItems(self.df["combo"])
         # Select first item properly
         if not self.df.empty:
-            self.contig_combo.setCurrentText(self.df['combo'].iloc[0])
+            self.contig_combo.setCurrentText(self.df["combo"].iloc[0])
             self.lid = self.df["ID"].iloc[0]
             self.contig = self.df["contig"].iloc[0]
 
@@ -73,43 +89,73 @@ class SelectSampleSection(QFrame):
         id_contig_layout.addWidget(QLabel("ID:"))
         id_contig_layout.addWidget(self.id_input)
         id_contig_layout.addSpacing(20)
-        id_contig_layout.addWidget(QLabel("Contig (Select Existing Contig to Load Data):"))
+        id_contig_layout.addWidget(
+            QLabel("Contig (Select Existing Contig to Load Data):")
+        )
         id_contig_layout.addWidget(self.contig_combo)
         id_contig_layout.addWidget(self.contig_input)
         layout.addLayout(id_contig_layout)
 
         # Sequence name comes first
         layout.addWidget(QLabel("Sequence Name (Reference Name in fasta file)"))
-        self.sequence_name_input = QLineEdit(self.df["sequence_name"].iloc[0] if not self.df.empty else "")
+        self.sequence_name_input = QLineEdit(
+            self.df["sequence_name"].iloc[0] if not self.df.empty else ""
+        )
         layout.addWidget(self.sequence_name_input)
 
         # Then nucleotide sequence
         layout.addWidget(QLabel("Sequence (Nucleotide Sequence)"))
-        self.sequence_input = QLineEdit(self.df["sequence"].iloc[0] if not self.df.empty else "")
+        self.sequence_input = QLineEdit(
+            self.df["sequence"].iloc[0] if not self.df.empty else ""
+        )
         self.sequence_input.setMinimumWidth(400)
         layout.addWidget(self.sequence_input)
 
         # structure and secondary
-        layout.addWidget(QLabel("Secondary Structure (Optional Confirmed Secondary Structure w/o Psuedoknots)"))
-        self.secondary_input = QLineEdit(self.df["secondary"].iloc[0] if not self.df.empty else "")
+        layout.addWidget(
+            QLabel(
+                "Secondary Structure (Optional Confirmed Secondary Structure w/o Psuedoknots)"
+            )
+        )
+        self.secondary_input = QLineEdit(
+            self.df["secondary"].iloc[0] if not self.df.empty else ""
+        )
         self.secondary_input.setMinimumWidth(400)
         layout.addWidget(self.secondary_input)
 
-        layout.addWidget(QLabel("Experiment (Optional Experimental Conf. eg Xray Crystallography)"))
-        self.experiment_input = QLineEdit(self.df["experiment"].iloc[0] if not self.df.empty else "")
+        layout.addWidget(
+            QLabel("Experiment (Optional Experimental Conf. eg Xray Crystallography)")
+        )
+        self.experiment_input = QLineEdit(
+            self.df["experiment"].iloc[0] if not self.df.empty else ""
+        )
         self.experiment_input.setMinimumWidth(400)
         layout.addWidget(self.experiment_input)
 
-        self.temperature_input = QLineEdit(str(self.df["temp"].iloc[0]) if not self.df.empty else "")
-        self.condition_1_input = QLineEdit(self.df["type1"].iloc[0] if not self.df.empty else "")
-        self.condition_2_input = QLineEdit(self.df["type2"].iloc[0] if not self.df.empty else "")
-        self.experimental_run_input = QLineEdit(str(self.df["run"].iloc[0]) if not self.df.empty else "")
+        self.temperature_input = QLineEdit(
+            str(self.df["temp"].iloc[0]) if not self.df.empty else ""
+        )
+        self.condition_1_input = QLineEdit(
+            self.df["type1"].iloc[0] if not self.df.empty else ""
+        )
+        self.condition_2_input = QLineEdit(
+            self.df["type2"].iloc[0] if not self.df.empty else ""
+        )
+        self.experimental_run_input = QLineEdit(
+            str(self.df["run"].iloc[0]) if not self.df.empty else ""
+        )
 
         self.fields = [
             ("Temperature (Default temperature is 37)", self.temperature_input),
             ("Condition 1 (Unmodified eg DMSO)", self.condition_1_input),
-            ("Condition 2 (Probe Reagent eg 1M7, repeat Condition 1 if unmodified)", self.condition_2_input),
-            ("Experimental Run (Multiple experiments on same sequence should have separate run numbers.)", self.experimental_run_input)
+            (
+                "Condition 2 (Probe Reagent eg 1M7, repeat Condition 1 if unmodified)",
+                self.condition_2_input,
+            ),
+            (
+                "Experimental Run (Multiple experiments on same sequence should have separate run numbers.)",
+                self.experimental_run_input,
+            ),
         ]
         for label, widget in self.fields:
             layout.addWidget(QLabel(label))
@@ -160,19 +206,27 @@ class SelectSampleSection(QFrame):
         secondary = self.secondary_input.text().strip()
         experiment = self.experiment_input.text().strip()
 
-        if secondary != '':
+        if secondary != "":
             if not re.fullmatch(r"^[().]+$", secondary):
-                errors.append("Secondary structure must be in valid dot-bracket notation (only '.', '(', ')').")
+                errors.append(
+                    "Secondary structure must be in valid dot-bracket notation (only '.', '(', ')')."
+                )
 
             if not experiment:
-                errors.append("If specifying a control structure, an experiment must also be provided.")
+                errors.append(
+                    "If specifying a control structure, an experiment must also be provided."
+                )
 
             if len(self.sequence_input.text().strip()) != len(secondary):
-                errors.append("Sequence and secondary structure must be the same length.")
+                errors.append(
+                    "Sequence and secondary structure must be the same length."
+                )
 
         # Check if experiment is given without secondary (if needed)
         if experiment and not secondary:
-            errors.append("If specifying an experiment, a secondary control structure must also be provided.")
+            errors.append(
+                "If specifying an experiment, a secondary control structure must also be provided."
+            )
 
         return errors
 
@@ -211,9 +265,14 @@ class SelectSampleSection(QFrame):
 
     def set_fields_enabled(self, enabled):
         for widget in [
-            self.sequence_input, self.sequence_name_input, self.temperature_input,
-            self.condition_1_input, self.condition_2_input,
-            self.experimental_run_input, self.secondary_input, self.experiment_input
+            self.sequence_input,
+            self.sequence_name_input,
+            self.temperature_input,
+            self.condition_1_input,
+            self.condition_2_input,
+            self.experimental_run_input,
+            self.secondary_input,
+            self.experiment_input,
         ]:
             widget.setReadOnly(not enabled)
 
@@ -226,40 +285,66 @@ class SelectSampleSection(QFrame):
             widget.clear()
 
     def validate_inputs(self):
-        widgets = [self.sequence_input, self.sequence_name_input, self.temperature_input,
-                   self.condition_1_input, self.condition_2_input,
-                   self.experimental_run_input]
+        widgets = [
+            self.sequence_input,
+            self.sequence_name_input,
+            self.temperature_input,
+            self.condition_1_input,
+            self.condition_2_input,
+            self.experimental_run_input,
+        ]
         return all(w.text().strip() != "" for w in widgets)
 
     def add_seq(self):
-        contig_value = self.contig_input.text().strip() if self.contig_input.isVisible() else self.contig_combo.currentText()
+        contig_value = (
+            self.contig_input.text().strip()
+            if self.contig_input.isVisible()
+            else self.contig_combo.currentText()
+        )
         try:
-            dtr = pd.DataFrame.from_dict({
-                "contig": [self.sequence_name_input.text()],
-                "sequence": [self.sequence_input.text()],
-                "secondary": [self.secondary_input.text()],
-                "experiment": [self.experiment_input.text()],
-                "sequence_name": [self.sequence_name_input.text()],
-                "sequence_len": [len(self.sequence_input.text().strip())],
-                "temp": [int(self.temperature_input.text())],
-                "is_modified": [0 if self.condition_1_input.text() == self.condition_2_input.text() else 1],
-                "type1": [self.condition_1_input.text()],
-                "type2": [self.condition_2_input.text()],
-                "complex": [0],  # TODO: Add complex input if needed
-                "run": [int(self.experimental_run_input.text())]
-            }, orient='columns')
+            dtr = pd.DataFrame.from_dict(
+                {
+                    "contig": [self.sequence_name_input.text()],
+                    "sequence": [self.sequence_input.text()],
+                    "secondary": [self.secondary_input.text()],
+                    "experiment": [self.experiment_input.text()],
+                    "sequence_name": [self.sequence_name_input.text()],
+                    "sequence_len": [len(self.sequence_input.text().strip())],
+                    "temp": [int(self.temperature_input.text())],
+                    "is_modified": [
+                        (
+                            0
+                            if self.condition_1_input.text()
+                            == self.condition_2_input.text()
+                            else 1
+                        )
+                    ],
+                    "type1": [self.condition_1_input.text()],
+                    "type2": [self.condition_2_input.text()],
+                    "complex": [0],  # TODO: Add complex input if needed
+                    "run": [int(self.experimental_run_input.text())],
+                },
+                orient="columns",
+            )
 
             lid = dbins.insert_library(dtr)
-            if lid==None:
+            if lid == None:
                 raise Exception("Error processing sequence. Please try again.")
 
             dtr["ID"] = lid
-            #print(dtr.head())
+            # print(dtr.head())
             self.df = dbsel.select_library_full()
 
             # Compose new combo string
-            contig_value = (str(dtr["ID"][0]) + " " + str(dtr["contig"][0]) + " " +
-                            str(dtr["type1"][0]) + " " + str(dtr["type2"][0]))
+            contig_value = (
+                str(dtr["ID"][0])
+                + " "
+                + str(dtr["contig"][0])
+                + " "
+                + str(dtr["type1"][0])
+                + " "
+                + str(dtr["type2"][0])
+            )
 
             self.contig_combo.addItem(contig_value)
             self.contig_combo.setCurrentText(contig_value)
@@ -282,7 +367,7 @@ class SelectSampleSection(QFrame):
         except Exception:
             return
         if lid in self.df["ID"].values:
-            row = self.df[self.df['ID'] == lid].iloc[0]
+            row = self.df[self.df["ID"] == lid].iloc[0]
             self.lid = row["ID"]
             self.contig = row["contig"]
             self.id_input.setText(str(row["ID"]))
@@ -324,19 +409,34 @@ class SignalWorker(QObject):
     def run(self):
         try:
             # Select only current contig for upload from tx
-            cols = ['contig', 'position', 'reference_kmer', 'read_index',
-                    'event_level_mean', 'event_length', 'event_stdv']
-            df = pd.read_csv(self.signal_path, sep='\t', usecols=cols)
-            df = df[df['contig'] == self.contig]
-            df['LID'] = self.lid
-            df['type1'] = self.modification
-            df['type2'] = self.modification2
+            cols = [
+                "contig",
+                "position",
+                "reference_kmer",
+                "read_index",
+                "event_level_mean",
+                "event_length",
+                "event_stdv",
+            ]
+            df = pd.read_csv(self.signal_path, sep="\t", usecols=cols)
+            df = df[df["contig"] == self.contig]
+            df["LID"] = self.lid
+            df["type1"] = self.modification
+            df["type2"] = self.modification2
 
             dbins.insert_signal(df)
 
             # groups for display plotting
-            df1 = df.groupby('position').agg(mean_val=('event_level_mean', 'mean')).reset_index()
-            df2 = df.groupby('position').agg(mean_val=('event_length', 'mean')).reset_index()
+            df1 = (
+                df.groupby("position")
+                .agg(mean_val=("event_level_mean", "mean"))
+                .reset_index()
+            )
+            df2 = (
+                df.groupby("position")
+                .agg(mean_val=("event_length", "mean"))
+                .reset_index()
+            )
 
             self.finished.emit("signal", df1, df2)
         except Exception as e:
@@ -357,8 +457,9 @@ class BasecallWorker(QObject):
 
     def run(self):
         try:
-            gpath1, gpath2 = run_basecall.get_modification(self.lid, self.contig,
-                                                           self.basecall_path, self.modification, plot=True)
+            gpath1, gpath2 = run_basecall.get_modification(
+                self.lid, self.contig, self.basecall_path, self.modification, plot=True
+            )
             self.finished.emit("basecall", gpath1, gpath2)
         except Exception as e:
             self.error.emit(str(e))
@@ -382,7 +483,13 @@ class LoadBasecall(QFrame):
         self.basecall_thread = None
         self.basecall_worker = None
 
+        # Keep strong refs to canvases so we can close/cleanup explicitly
+        self._canvases = []
+
         self.init_ui()
+
+        # Ensure figures/canvases are cleaned if this widget goes away
+        self.destroyed.connect(self._cleanup_all)
 
     def init_ui(self):
         self.setFrameShape(QFrame.Shape.Box)
@@ -434,19 +541,23 @@ class LoadBasecall(QFrame):
         self.basecall_graphs_layout = QHBoxLayout()
         default_basecall1 = "default1.png"
         default_basecall2 = "default2.png"
-        self.basecall_graph1 = self.create_sample_graph("Basecall: Avg Modification Rates", default_basecall1)
-        self.basecall_graph2 = self.create_sample_graph("Basecall: Modification by Position", default_basecall2)
+        self.basecall_graph1 = self.create_sample_graph(
+            "Basecall: Avg Modification Rates", default_basecall1
+        )
+        self.basecall_graph2 = self.create_sample_graph(
+            "Basecall: Modification by Position", default_basecall2
+        )
         self.basecall_graphs_layout.addWidget(self.basecall_graph1)
         self.basecall_graphs_layout.addWidget(self.basecall_graph2)
 
         layout.addLayout(self.basecall_graphs_layout)
-        self.setLayout(layout)
+        self.setLayout(layout)  # WHY?
 
     def select_basecall_file(self):
         directory = QFileDialog.getExistingDirectory(
             self,
             "Select Basecall Alignment Directory",
-            options=QFileDialog.Option.ShowDirsOnly
+            options=QFileDialog.Option.ShowDirsOnly,
         )
         if directory:
             self.basecall_data_input.setText(directory)
@@ -454,22 +565,19 @@ class LoadBasecall(QFrame):
     def reset_ui(self):
         # Clear input field
         self.basecall_data_input.clear()
-
-        # Replace graphs with placeholders
-        for old_graph in [self.basecall_graph1, self.basecall_graph2]:
-            self.basecall_graphs_layout.removeWidget(old_graph)
-            old_graph.setParent(None)
-
-        # Add default graphs
-        default1 = "default1.png"
-        default2 = "default2.png"
-        self.basecall_graph1 = self.create_sample_graph("Basecall: Avg Modification Rates", default1)
-        self.basecall_graph2 = self.create_sample_graph("Basecall: Modification by Position", default2)
-        self.basecall_graphs_layout.addWidget(self.basecall_graph1)
-        self.basecall_graphs_layout.addWidget(self.basecall_graph2)
-
-        # Optionally disable load button until input is provided
+        # Replace graphs with placeholders (safely)
+        graph1 = self.create_sample_graph(
+            "Basecall: Avg Modification Rates", "default1.png", parent=self
+        )
+        graph2 = self.create_sample_graph(
+            "Basecall: Modification by Position", "default2.png", parent=self
+        )
+        self._replace_graphs(
+            (self.basecall_graphs_layout, "basecall_graph1", graph1),
+            (self.basecall_graphs_layout, "basecall_graph2", graph2),
+        )
         self.load_basecall_button.setEnabled(True)
+
     def update_sample_info(self):
         self.lid = self.sample_section.get_lid()
         self.contig = self.sample_section.get_contig()
@@ -479,6 +587,7 @@ class LoadBasecall(QFrame):
         self.id_display.setText(f"{self.lid} {self.contig}")
         self.id_display.setReadOnly(True)
         self.reset_ui()
+
     def load_basecall(self):
         self.load_basecall_button.setEnabled(False)
         self.lid = self.sample_section.get_lid()
@@ -496,7 +605,7 @@ class LoadBasecall(QFrame):
             self.sample_section.get_contig(),
             self.path,
             self.modification,
-            self.modification2
+            self.modification2,
         )
         self.basecall_worker.moveToThread(self.basecall_thread)
         self.basecall_thread.started.connect(self.basecall_worker.run)
@@ -509,8 +618,12 @@ class LoadBasecall(QFrame):
 
     def on_worker_finished(self, source, gpath1, gpath2):
         # Replace old graphs with new ones
-        new_graph1 = self.create_sample_graph(f"{source.capitalize()}: Avg Modification Rates", gpath1)
-        new_graph2 = self.create_sample_graph(f"{source.capitalize()}: Modification by Position", gpath2)
+        new_graph1 = self.create_sample_graph(
+            f"{source.capitalize()}: Avg Modification Rates", gpath1, parent=self
+        )
+        new_graph2 = self.create_sample_graph(
+            f"{source.capitalize()}: Modification by Position", gpath2, parent=self
+        )
 
         # Remove old widgets
         for old_graph in [self.basecall_graph1, self.basecall_graph2]:
@@ -532,12 +645,88 @@ class LoadBasecall(QFrame):
         QMessageBox.critical(self, "Error", message)
         self.load_basecall_button.setEnabled(True)
 
-    def create_sample_graph(self, label, gpath=None):
-        fig = Figure(figsize=(4, 3))
+    # ----------------- helpers -----------------
+
+    def _replace_graphs(self, *triples):
+        """
+        Replace graphs given as (layout, attr_name, new_canvas) triples.
+        Ensures old canvas is closed/deleted before adding the new one.
+        """
+        for layout, attr_name, new_canvas in triples:
+            old_canvas = getattr(self, attr_name, None)
+            if old_canvas is not None:
+                self._remove_canvas_widget(old_canvas)
+            setattr(self, attr_name, new_canvas)
+            layout.addWidget(new_canvas)
+
+    def _remove_canvas_widget(self, canvas: FigureCanvas):
+        """Close its figure, remove from layout, and delete the widget."""
+        try:
+            self.basecall_graphs_layout.removeWidget(canvas)
+        except Exception:
+            pass
+
+        fig = canvas.figure
+        if fig is not None:
+            try:
+                fig.clear()
+            except Exception:
+                pass
+
+            try:
+                import matplotlib.pyplot as plt
+
+                plt.close(fig)
+            except Exception:
+                pass
+
+        # schedule widget destruction
+        try:
+            canvas.deleteLater()
+        except Exception:
+            pass
+
+        # drop our strong reference (if we kept it)
+        try:
+            self._canvases.remove(canvas)
+        except ValueError:
+            pass
+
+    def cleanup(self):
+        """Public: call this when explicitly dispose the widget."""
+        self._cleanup_all()
+
+    def _cleanup_all(self):
+        """Call on widget destroy."""
+        # Close & delete any known canvases
+        for canvas in list(self._canvases):
+            self._remove_canvas_widget(canvas)
+        self._canvases.clear()
+
+        # Also close currently attached graphs if not already cleared
+        for graph in [
+            getattr(self, "basecall_graph1", None),
+            getattr(self, "basecall_graph2", None),
+        ]:
+            if graph is not None:
+                self._remove_canvas_widget(graph)
+
+        # Null out just in case
+        try:
+            self.basecall_graph1 = None
+            self.basecall_graph2 = None
+        except Exception:
+            pass
+
+    def create_sample_graph(self, label, gpath=None, parent=None):
+        parent = parent or self  # ensure Qt owns it
+        fig = Figure(
+            figsize=(4, 3), constrained_layout=True
+        )  ## TODO: verify constrained_layout
         canvas = FigureCanvas(fig)
         ax = fig.add_subplot(111)
         ax.set_title(label, fontsize=10)
-        ax.axis('off')
+        ax.axis("off")
 
         image = None
 
@@ -547,10 +736,14 @@ class LoadBasecall(QFrame):
             # Check if it's a default packaged image
             if basename.startswith("default"):
                 try:
-                    with importlib.resources.files("DashML.GUI").joinpath(basename).open("rb") as f:
-                        image = mpimg.imread(f, format='png')
+                    with importlib.resources.files("DashML.GUI").joinpath(
+                        basename
+                    ).open("rb") as f:
+                        image = mpimg.imread(f, format="png")
                 except FileNotFoundError:
-                    print(f"Default image '{basename}' not found in DashML.GUI package.")
+                    print(
+                        f"Default image '{basename}' not found in DashML.GUI package."
+                    )
                 except Exception as e:
                     print(f"Error loading default image '{basename}': {e}")
             elif os.path.exists(gpath):
@@ -560,12 +753,14 @@ class LoadBasecall(QFrame):
                     print(f"Error loading external image '{gpath}': {e}")
 
         if image is not None:
-            ax.imshow(image, aspect='auto')
+            ax.imshow(image, aspect="auto")
         else:
-            ax.text(0.5, 0.5, "No Data", ha='center', va='center')
+            ax.text(0.5, 0.5, "No Data", ha="center", va="center")
 
-        fig.tight_layout()
+        # fig.tight_layout()
+        self._canvases.append(canvas)  # track for cleanup
         return canvas
+
 
 class LoadSignal(QFrame):
     request_start_worker = pyqtSignal(dict)  # emit parameters as dict
@@ -584,7 +779,11 @@ class LoadSignal(QFrame):
         self.signal_thread = None
         self.signal_worker = None
 
+        self._canvases = []
+
         self.init_ui()
+
+        self.destroyed.connect(self._cleanup_all)
 
     def init_ui(self):
         self.setFrameShape(QFrame.Shape.Box)
@@ -637,8 +836,12 @@ class LoadSignal(QFrame):
         self.signal_graphs_layout = QHBoxLayout()
         default_signal1 = "default3.png"
         default_signal2 = "default4.png"
-        self.signal_graph1 = self.create_sample_graph("Signal: Avg Signal", default_signal1)
-        self.signal_graph2 = self.create_sample_graph("Signal: Avg Dwell Time", default_signal2)
+        self.signal_graph1 = self.create_sample_graph(
+            "Signal: Avg Signal", default_signal1
+        )
+        self.signal_graph2 = self.create_sample_graph(
+            "Signal: Avg Dwell Time", default_signal2
+        )
         self.signal_graphs_layout.addWidget(self.signal_graph1)
         self.signal_graphs_layout.addWidget(self.signal_graph2)
 
@@ -667,10 +870,18 @@ class LoadSignal(QFrame):
         # Add default graphs
         default1 = "default3.png"
         default2 = "default4.png"
-        self.signal_graph1 = self.create_sample_graph("Signal: Avg Signal", gpath=default1)
-        self.signal_graph2 = self.create_sample_graph("Signal: Avg Dwell Time", gpath=default2)
-        self.signal_graphs_layout.addWidget(self.signal_graph1)
-        self.signal_graphs_layout.addWidget(self.signal_graph2)
+        graph1 = self.create_sample_graph(
+            "Signal: Avg Signal", gpath=default1, parent=self
+        )
+        graph2 = self.create_sample_graph(
+            "Signal: Avg Dwell Time", gpath=default2, parent=self
+        )
+
+        # safely close/remove old, add new
+        self._replace_graphs(
+            (self.signal_graphs_layout, "signal_graph1", graph1),
+            (self.signal_graphs_layout, "signal_graph2", graph2),
+        )
 
         # Optionally disable load button until input is provided
         self.load_signal_button.setEnabled(True)
@@ -684,6 +895,7 @@ class LoadSignal(QFrame):
         self.id_display.setText(f"{self.lid} {self.contig}")
         self.id_display.setReadOnly(True)
         self.reset_ui()
+
     def load_signal(self):
         self.load_signal_button.setEnabled(False)
         self.lid = self.sample_section.get_lid()
@@ -694,7 +906,14 @@ class LoadSignal(QFrame):
         self.path = self.signal_data_input.text()
 
         self.signal_thread = QThread()
-        self.signal_worker = SignalWorker(self.source, self.lid, self.contig, self.path, self.modification, self.modification2)
+        self.signal_worker = SignalWorker(
+            self.source,
+            self.lid,
+            self.contig,
+            self.path,
+            self.modification,
+            self.modification2,
+        )
         self.signal_worker.moveToThread(self.signal_thread)
         self.signal_thread.started.connect(self.signal_worker.run)
         self.signal_worker.finished.connect(self.on_worker_finished)
@@ -706,21 +925,18 @@ class LoadSignal(QFrame):
 
     def on_worker_finished(self, source, gpath1, gpath2):
         # Replace old graphs with new ones
-        new_graph1 = self.create_sample_graph(f"{source.capitalize()}: Avg Signal", gpath1)
-        new_graph2 = self.create_sample_graph(f"{source.capitalize()}: Avg Dwell Time", gpath2)
+        new_graph1 = self.create_sample_graph(
+            f"{source.capitalize()}: Avg Signal", gpath1, parent=self
+        )
+        new_graph2 = self.create_sample_graph(
+            f"{source.capitalize()}: Avg Dwell Time", gpath2, parent=self
+        )
 
-        # Remove old widgets
-        for old_graph in [self.signal_graph1, self.signal_graph2]:
-            self.signal_graphs_layout.removeWidget(old_graph)
-            old_graph.setParent(None)
-
-        # Add new widgets
-        self.signal_graphs_layout.addWidget(new_graph1)
-        self.signal_graphs_layout.addWidget(new_graph2)
-
-        # Save references
-        self.signal_graph1 = new_graph1
-        self.signal_graph2 = new_graph2
+        # safely swap graphs
+        self._replace_graphs(
+            (self.signal_graphs_layout, "signal_graph1", new_graph1),
+            (self.signal_graphs_layout, "signal_graph2", new_graph2),
+        )
 
         QMessageBox.information(self, "Success", "Sample added successfully.")
         self.load_signal_button.setEnabled(True)
@@ -729,9 +945,12 @@ class LoadSignal(QFrame):
         QMessageBox.critical(self, "Error", message)
         self.load_signal_button.setEnabled(True)
 
-    def create_sample_graph(self, label, gpath=None):
-        fig = Figure(figsize=(4, 3))
+    def create_sample_graph(self, label, gpath=None, parent=None):
+        parent = parent or self  # ensure Qt owns it
+
+        fig = Figure(figsize=(4, 3), constrained_layout=True)
         canvas = FigureCanvas(fig)
+        canvas.setParent(parent)
         ax = fig.add_subplot(111)
         ax.set_title(label, fontsize=10)
 
@@ -740,18 +959,20 @@ class LoadSignal(QFrame):
         # Handle DataFrame case first
         if isinstance(gpath, pd.DataFrame):
             if not gpath.empty:
-                if 'position' in gpath.columns and 'mean_val' in gpath.columns:
-                    ax.scatter(gpath['position'], gpath['mean_val'], s=10, alpha=0.7)
+                if "position" in gpath.columns and "mean_val" in gpath.columns:
+                    ax.scatter(gpath["position"], gpath["mean_val"], s=10, alpha=0.7)
                     ax.set_xlabel("Position", fontsize=10)
                     ax.set_ylabel("Mean Value", fontsize=10)
-                    ax.tick_params(axis='both', which='major', labelsize=10)
-                    ax.tick_params(axis='both', which='minor', labelsize=5)
+                    ax.tick_params(axis="both", which="major", labelsize=10)
+                    ax.tick_params(axis="both", which="minor", labelsize=5)
                 else:
-                    ax.text(0.5, 0.5, "Invalid DataFrame format", ha='center', va='center')
+                    ax.text(
+                        0.5, 0.5, "Invalid DataFrame format", ha="center", va="center"
+                    )
                     ax.set_xticks([])
                     ax.set_yticks([])
             else:
-                ax.text(0.5, 0.5, "Empty DataFrame", ha='center', va='center')
+                ax.text(0.5, 0.5, "Empty DataFrame", ha="center", va="center")
                 ax.set_xticks([])
                 ax.set_yticks([])
         elif isinstance(gpath, str):
@@ -760,10 +981,14 @@ class LoadSignal(QFrame):
             # Check if default image
             if basename.startswith("default"):
                 try:
-                    with importlib.resources.files("DashML.GUI").joinpath(basename).open("rb") as f:
-                        image = mpimg.imread(f, format='png')
+                    with importlib.resources.files("DashML.GUI").joinpath(
+                        basename
+                    ).open("rb") as f:
+                        image = mpimg.imread(f, format="png")
                 except FileNotFoundError:
-                    print(f"Default image '{basename}' not found in DashML.GUI package.")
+                    print(
+                        f"Default image '{basename}' not found in DashML.GUI package."
+                    )
                 except Exception as e:
                     print(f"Error loading default image '{basename}': {e}")
             elif os.path.exists(gpath):
@@ -773,19 +998,100 @@ class LoadSignal(QFrame):
                     print(f"Error loading external image '{gpath}': {e}")
 
             if image is not None:
-                ax.imshow(image, aspect='auto')
-                ax.axis('off')
+                ax.imshow(image, aspect="auto")
+                ax.axis("off")
             else:
-                ax.text(0.5, 0.5, "Image not found", ha='center', va='center')
+                ax.text(0.5, 0.5, "Image not found", ha="center", va="center")
                 ax.set_xticks([])
                 ax.set_yticks([])
         else:
-            ax.text(0.5, 0.5, "No Data", ha='center', va='center')
+            ax.text(0.5, 0.5, "No Data", ha="center", va="center")
             ax.set_xticks([])
             ax.set_yticks([])
 
-        fig.tight_layout()
+        # fig.tight_layout()
+
+        self._canvases.append(canvas)  # track for cleanup
         return canvas
+
+    def _remove_canvas_widget(self, canvas: FigureCanvas):
+        """Close its figure, remove from layout, and delete the widget."""
+        try:
+            self.signal_graphs_layout.removeWidget(canvas)
+        except Exception:
+            pass
+
+        fig = canvas.figure
+        if fig is not None:
+            try:
+                fig.clear()
+            except Exception:
+                pass
+            try:
+                import matplotlib.pyplot as plt
+
+                plt.close(fig)
+            except Exception:
+                pass
+
+        # schedule widget destruction
+        try:
+            canvas.deleteLater()
+        except Exception:
+            pass
+
+        try:
+            self._canvases.remove(canvas)
+        except Exception:
+            pass
+
+    def _replace_graphs(self, *triples):
+        """
+        Replace graphs given as (layout, attr_name, new_canvas) triples.
+        Ensures old canvas is closed/deleted before adding the new one.
+        """
+        for layout, attr_name, new_canvas in triples:
+            old_canvas = getattr(self, attr_name, None)
+            if old_canvas is not None:
+                self._remove_canvas_widget(old_canvas)
+            setattr(self, attr_name, new_canvas)
+            layout.addWidget(new_canvas)
+
+    def cleanup(self):
+        """Public: call this when explicitly dispose the widget."""
+        self._cleanup_all()
+
+    def _cleanup_all(self):
+        """Close figures, delete canvases, and stop threads on widget destruction."""
+        # Stop/cleanup thread safely
+        try:
+            if self.signal_thread and self.signal_thread.isRunning():
+                # If worker supports interruption, request it here:
+                # try: self.signal_worker.requestInterruption() except: pass
+                self.signal_thread.quit()
+                self.signal_thread.wait(2000)
+        except Exception:
+            pass
+
+        # Remove and delete known canvases
+        for c in list(self._canvases):
+            self._remove_canvas_widget(c)
+        self._canvases.clear()
+
+        # Also remove currently referenced graphs if still present
+        for graph in [
+            getattr(self, "signal_graph1", None),
+            getattr(self, "signal_graph2", None),
+        ]:
+            if graph is not None:
+                self._remove_canvas_widget(graph)
+
+        # Null out just in case
+        try:
+            self.signal_graph1 = None
+            self.signal_graph2 = None
+        except Exception:
+            pass
 
 
 class PredictSection(QFrame):
@@ -799,9 +1105,12 @@ class PredictSection(QFrame):
         self.contig_unmod = None
         self.lid_mod = None
         self.contig_mod = None
-        self.df= None
+        self.df = None
+
+        self._canvases = []
 
         self.init_ui()
+        self.destroyed.connect(self._cleanup_all)
 
     def init_ui(self):
         layout = QVBoxLayout()
@@ -814,30 +1123,40 @@ class PredictSection(QFrame):
         # Dropdowns
         dropdown_layout = QHBoxLayout()
         self.unmod_combo = QComboBox()
-        self.mod_combo= QComboBox()
-        self.unmod_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.mod_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.mod_combo = QComboBox()
+        self.unmod_combo.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        self.mod_combo.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
 
         self.df = dbsel.select_library_full()
-        self.df['combo'] = (self.df["ID"].astype(str) + " " + self.df["contig"] + " "
-                            + self.df["type1"] + " " + self.df["type2"])
-        self.df_unmod = self.df.loc[self.df['is_modified'] == 0]
-        self.df_mod = self.df.loc[self.df['is_modified'] == 1]
-        self.unmod_combo.addItems(self.df_unmod['combo'])
+        self.df["combo"] = (
+            self.df["ID"].astype(str)
+            + " "
+            + self.df["contig"]
+            + " "
+            + self.df["type1"]
+            + " "
+            + self.df["type2"]
+        )
+        self.df_unmod = self.df.loc[self.df["is_modified"] == 0]
+        self.df_mod = self.df.loc[self.df["is_modified"] == 1]
+        self.unmod_combo.addItems(self.df_unmod["combo"])
 
         # Select first item properly
         if not self.df_unmod.empty:
-            self.unmod_combo.setCurrentText(self.df_unmod['combo'].iloc[0])
+            self.unmod_combo.setCurrentText(self.df_unmod["combo"].iloc[0])
             self.lid_unmod = self.df_unmod["ID"].iloc[0]
             self.contig_unmod = self.df_unmod["contig"].iloc[0]
 
-        self.mod_combo.addItems(self.df_mod['combo'])
+        self.mod_combo.addItems(self.df_mod["combo"])
         # Select first item properly
         if not self.df_mod.empty:
-            self.mod_combo.setCurrentText(self.df_mod['combo'].iloc[0])
+            self.mod_combo.setCurrentText(self.df_mod["combo"].iloc[0])
             self.lid_mod = self.df_mod["ID"].iloc[0]
             self.contig_mod = self.df_mod["contig"].iloc[0]
-
 
         dropdown_layout.addWidget(QLabel("Select Unmodified:"))
         dropdown_layout.addWidget(self.unmod_combo)
@@ -863,8 +1182,8 @@ class PredictSection(QFrame):
         self.graph1_layout = QHBoxLayout()
         self.graph2_layout = QHBoxLayout()
 
-        self.graph1 = self.create_sample_graph("default5.png")
-        self.graph2 = self.create_sample_graph("default6.png")
+        self.graph1 = self.create_sample_graph("default5.png", parent=self)
+        self.graph2 = self.create_sample_graph("default6.png", parent=self)
 
         self.graph1_layout.addWidget(self.graph1)
         self.graph2_layout.addWidget(self.graph2)
@@ -893,14 +1212,19 @@ class PredictSection(QFrame):
             self.mod_combo.update()  # force repaint
 
     def refresh_data(self):
-        #print("PredictSection: refresh_data() called")
+        # print("PredictSection: refresh_data() called")
         self.df = dbsel.select_library_full()
-        self.df['combo'] = (
-                self.df["ID"].astype(str) + " " + self.df["contig"] + " "
-                + self.df["type1"] + " " + self.df["type2"]
+        self.df["combo"] = (
+            self.df["ID"].astype(str)
+            + " "
+            + self.df["contig"]
+            + " "
+            + self.df["type1"]
+            + " "
+            + self.df["type2"]
         )
-        self.df_unmod = self.df.loc[self.df['is_modified'] == 0]
-        self.df_mod = self.df.loc[self.df['is_modified'] == 1]
+        self.df_unmod = self.df.loc[self.df["is_modified"] == 0]
+        self.df_mod = self.df.loc[self.df["is_modified"] == 1]
 
         # Clear and repopulate unmodified combo
         self.unmod_combo.clear()
@@ -918,7 +1242,8 @@ class PredictSection(QFrame):
             self.lid_mod = self.df_mod["ID"].iloc[0]
             self.contig_mod = self.df_mod["contig"].iloc[0]
 
-    def create_sample_graph(self, image_path, label=None):
+    def create_sample_graph(self, image_path, label=None, parent=None):
+        parent = parent or self
         image = None
         aspect_ratio = 1.5  # Default fallback
 
@@ -930,12 +1255,16 @@ class PredictSection(QFrame):
             if basename.startswith("default"):
                 try:
                     # Use importlib.resources to get the image inside the package
-                    with importlib.resources.files(DashML.GUI).joinpath(basename).open("rb") as f:
-                        image = mpimg.imread(f, format='png')
+                    with importlib.resources.files(DashML.GUI).joinpath(basename).open(
+                        "rb"
+                    ) as f:
+                        image = mpimg.imread(f, format="png")
                         height, width = image.shape[:2]
                         aspect_ratio = width / height if height != 0 else 1.5
                 except FileNotFoundError:
-                    print(f"Default image '{basename}' not found in DashML.GUI package.")
+                    print(
+                        f"Default image '{basename}' not found in DashML.GUI package."
+                    )
                 except Exception as e:
                     print(f"Error loading default image '{basename}': {e}")
             else:
@@ -953,22 +1282,25 @@ class PredictSection(QFrame):
         # Dynamically set figure size based on aspect ratio
         fig = Figure(figsize=(6 * aspect_ratio, 6))
         canvas = FigureCanvas(fig)
+        canvas.setParent(parent)
         canvas.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
         ax = fig.add_subplot(111)
-        ax.axis('off')
+        ax.axis("off")
 
         if label is not None:
             ax.set_title(label, fontsize=12, pad=10)
 
         if image is not None:
-            ax.imshow(image, aspect='auto')
+            ax.imshow(image, aspect="auto")
         else:
-            ax.text(0.5, 0.5, "No image", ha='center', va='center')
+            ax.text(0.5, 0.5, "No image", ha="center", va="center")
 
         fig.tight_layout()
+        self._canvases.append(canvas)
 
         return canvas
+
     def run_mod(self):
         self.run_prediction("Predict Modifications")
 
@@ -984,8 +1316,12 @@ class PredictSection(QFrame):
             self.lid_mod = self.mod_combo.currentText().strip().split()[0]
             self.contig_mod = self.mod_combo.currentText().strip().split()[1]
 
-            seq_unmod = self.df_unmod.loc[self.df_unmod['ID'] == int(self.lid_unmod), 'sequence'].unique()[0]
-            seq_mod = self.df_mod.loc[self.df_mod['ID'] == int(self.lid_mod), 'sequence'].unique()[0]
+            seq_unmod = self.df_unmod.loc[
+                self.df_unmod["ID"] == int(self.lid_unmod), "sequence"
+            ].unique()[0]
+            seq_mod = self.df_mod.loc[
+                self.df_mod["ID"] == int(self.lid_mod), "sequence"
+            ].unique()[0]
 
             if label == "Predict Modifications":
                 if str(seq_mod) == str(seq_unmod):
@@ -993,27 +1329,31 @@ class PredictSection(QFrame):
                         unmod_lids=self.lid_unmod,
                         lids=self.lid_mod,
                         continue_reads=False,
-                        vienna=use_base_pairing
+                        vienna=use_base_pairing,
                     )
 
                     if image1 is not None:
                         # Use singleShot if you want delayed UI update
-                        QTimer.singleShot(3000, lambda: self.update_graphs(image1, image2, label))
+                        QTimer.singleShot(
+                            3000, lambda: self.update_graphs(image1, image2, label)
+                        )
                     else:
                         QMessageBox.critical(
                             self,
                             "Prediction Error",
-                            "Prediction failed. Please check the input or try again."
+                            "Prediction failed. Please check the input or try again.",
                         )
                 else:
                     QMessageBox.critical(
                         self,
                         "Prediction Error",
-                        "Please select the unmod and modified versions of the same sequence and try again."
+                        "Please select the unmod and modified versions of the same sequence and try again.",
                     )
         except Exception as e:
             print(f"Prediction failed: {e}")
-            QMessageBox.critical(self, "Prediction Error", f"An unexpected error occurred: {e}")
+            QMessageBox.critical(
+                self, "Prediction Error", f"An unexpected error occurred: {e}"
+            )
         finally:
             # Always re-enable UI controls
             self.btn_mod.setEnabled(True)
@@ -1023,33 +1363,88 @@ class PredictSection(QFrame):
     def update_graphs(self, image_path, image_path2, label):
         if label == "Predict Modifications":
             # Replace old graphs with new ones
-            new_graph1 = self.create_sample_graph(image_path, label="Predicted Modifications")
-
-            # Remove old graph1 from its layout
-            self.graph1_layout.removeWidget(self.graph1)
-            self.graph1.setParent(None)
-
-            # Add the new graph1 to the same layout
-            self.graph1_layout.addWidget(new_graph1)
-            self.graph1 = new_graph1
-
+            new_graph1 = self.create_sample_graph(
+                image_path, label="Predicted Modifications", parent=self
+            )
             # Replace old graphs with new ones
-            new_graph2 = self.create_sample_graph(image_path2, label="Predicted Modifications")
+            new_graph2 = self.create_sample_graph(
+                image_path2, label="Predicted Modifications", parent=self
+            )
 
-            # Remove old graph2 from its layout
-            self.graph2_layout.removeWidget(self.graph2)
-            self.graph2.setParent(None)
-
-            # Add the new graph2 to the same layout
-            self.graph2_layout.addWidget(new_graph2)
-            self.graph2 = new_graph2
+            # Swap safely
+            self._replace_graphs(
+                (self.graph1_layout, "graph1", new_graph1),
+                (self.graph2_layout, "graph2", new_graph2),
+            )
 
         # Show success message
-        QMessageBox.information(self, "Prediction Complete", f"{label} prediction finished.")
+        QMessageBox.information(
+            self, "Prediction Complete", f"{label} prediction finished."
+        )
 
         # Re-enable both buttons
         self.btn_mod.setEnabled(True)
 
+    def _remove_canvas_widget(self, canvas: FigureCanvas):
+        """Close its figure, remove from layout, and delete the widget."""
+        # remove from any known layouts
+        try:
+            self.graph1_layout.removeWidget(canvas)
+        except Exception:
+            pass
+        try:
+            self.graph2_layout.removeWidget(canvas)
+        except Exception:
+            pass
+
+        # close its figure
+        fig = getattr(canvas, "figure", None)
+        if fig is not None:
+            try:
+                fig.clear()
+            except Exception:
+                pass
+            try:
+                import matplotlib.pyplot as plt
+
+                plt.close(fig)
+            except Exception:
+                pass
+
+        # schedule widget deletion & drop references
+        try:
+            canvas.deleteLater()
+        except Exception:
+            pass
+        try:
+            self._canvases.remove(canvas)
+        except ValueError:
+            pass
+
+    def _replace_graphs(self, *triples):
+        """
+        Replace graphs given as (layout, attr_name, new_canvas) triples.
+        Ensures old canvas is closed/deleted before adding the new one.
+        """
+        for layout, attr_name, new_canvas in triples:
+            old_canvas = getattr(self, attr_name, None)
+            if old_canvas is not None:
+                self._remove_canvas_widget(old_canvas)
+            setattr(self, attr_name, new_canvas)
+            layout.addWidget(new_canvas)
+
+    def _cleanup_all(self):
+        """Close figures and delete canvases when this widget is destroyed."""
+        for c in list(self._canvases):
+            self._remove_canvas_widget(c)
+        self._canvases.clear()
+
+        # Also clear currently referenced graph widgets if still present
+        for name in ("graph1", "graph2"):
+            c = getattr(self, name, None)
+            if c is not None:
+                self._remove_canvas_widget(c)
+                setattr(self, name, None)
 
 
 class CreateLandscapeSection(QFrame):
@@ -1064,10 +1459,20 @@ class CreateLandscapeSection(QFrame):
         self.lid_mod = None
         self.contig_mod = None
         self.df = dbsel.select_library_full()
-        self.df['combo'] = (self.df["ID"].astype(str) + " " + self.df["contig"] + " "
-                            + self.df["type1"] + " " + self.df["type2"])
-        self.df_unmod = self.df.loc[self.df['is_modified'] == 0]
-        self.df_mod = self.df.loc[self.df['is_modified'] == 1]
+        self.df["combo"] = (
+            self.df["ID"].astype(str)
+            + " "
+            + self.df["contig"]
+            + " "
+            + self.df["type1"]
+            + " "
+            + self.df["type2"]
+        )
+        self.df_unmod = self.df.loc[self.df["is_modified"] == 0]
+        self.df_mod = self.df.loc[self.df["is_modified"] == 1]
+
+        self._canvases = []
+        self.destroyed.connect(self._cleanup_all)
 
         self.init_ui()
 
@@ -1085,19 +1490,23 @@ class CreateLandscapeSection(QFrame):
         dropdown_layout = QHBoxLayout()
         self.unmod_combo = QComboBox()
         self.mod_combo = QComboBox()
-        self.unmod_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.mod_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.unmod_combo.addItems(self.df_unmod['combo'])
+        self.unmod_combo.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        self.mod_combo.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        self.unmod_combo.addItems(self.df_unmod["combo"])
         # Select first item properly
         if not self.df_unmod.empty:
-            self.unmod_combo.setCurrentText(self.df_unmod['combo'].iloc[0])
+            self.unmod_combo.setCurrentText(self.df_unmod["combo"].iloc[0])
             self.lid_unmod = self.df_unmod["ID"].iloc[0]
             self.contig_unmod = self.df_unmod["contig"].iloc[0]
 
-        self.mod_combo.addItems(self.df_mod['combo'])
+        self.mod_combo.addItems(self.df_mod["combo"])
         # Select first item properly
         if not self.df_mod.empty:
-            self.mod_combo.setCurrentText(self.df_mod['combo'].iloc[0])
+            self.mod_combo.setCurrentText(self.df_mod["combo"].iloc[0])
             self.lid_mod = self.df_mod["ID"].iloc[0]
             self.contig_mod = self.df_mod["contig"].iloc[0]
 
@@ -1126,15 +1535,17 @@ class CreateLandscapeSection(QFrame):
         self.graphs_layout = QHBoxLayout()
         self.graphs_layout.setSpacing(6)
 
-        self.graph1 = self.create_sample_graph("default7.png")
-        self.graph2 = self.create_sample_graph("default7.png")
-        self.graph3 = self.create_sample_graph("default7.png")
-        self.graph4 = self.create_sample_graph("default8.png")
+        graph1 = self.create_sample_graph("default7.png", parent=self)
+        graph2 = self.create_sample_graph("default7.png", parent=self)
+        graph3 = self.create_sample_graph("default7.png", parent=self)
+        graph4 = self.create_sample_graph("default8.png", parent=self)
 
-        self.graphs_layout.addWidget(self.graph1)
-        self.graphs_layout.addWidget(self.graph2)
-        self.graphs_layout.addWidget(self.graph3)
-        self.graphs_layout.addWidget(self.graph4)
+        self._replace_graphs(
+            (self.graphs_layout, "graph1", graph1),
+            (self.graphs_layout, "graph2", graph2),
+            (self.graphs_layout, "graph3", graph3),
+            (self.graphs_layout, "graph4", graph4),
+        )
 
         layout.addLayout(self.graphs_layout)
         self.setLayout(layout)
@@ -1154,12 +1565,17 @@ class CreateLandscapeSection(QFrame):
     def refresh_data(self):
         # print("PredictSection: refresh_data() called")
         self.df = dbsel.select_library_full()
-        self.df['combo'] = (
-                self.df["ID"].astype(str) + " " + self.df["contig"] + " "
-                + self.df["type1"] + " " + self.df["type2"]
+        self.df["combo"] = (
+            self.df["ID"].astype(str)
+            + " "
+            + self.df["contig"]
+            + " "
+            + self.df["type1"]
+            + " "
+            + self.df["type2"]
         )
-        self.df_unmod = self.df.loc[self.df['is_modified'] == 0]
-        self.df_mod = self.df.loc[self.df['is_modified'] == 1]
+        self.df_unmod = self.df.loc[self.df["is_modified"] == 0]
+        self.df_mod = self.df.loc[self.df["is_modified"] == 1]
 
         # Clear and repopulate unmodified combo
         self.unmod_combo.clear()
@@ -1185,14 +1601,18 @@ class CreateLandscapeSection(QFrame):
             self.contig_unmod = self.unmod_combo.currentText().strip().split()[1]
             self.lid_mod = self.mod_combo.currentText().strip().split()[0]
             self.contig_mod = self.mod_combo.currentText().strip().split()[1]
-            seq_unmod = self.df_unmod.loc[self.df_unmod['ID'] == int(self.lid_unmod), 'sequence'].unique()[0]
-            seq_mod = self.df_mod.loc[self.df_mod['ID'] == int(self.lid_mod), 'sequence'].unique()[0]
+            seq_unmod = self.df_unmod.loc[
+                self.df_unmod["ID"] == int(self.lid_unmod), "sequence"
+            ].unique()[0]
+            seq_mod = self.df_mod.loc[
+                self.df_mod["ID"] == int(self.lid_mod), "sequence"
+            ].unique()[0]
 
             if str(seq_mod) == str(seq_unmod):
                 images = landscape.run_landscape(
                     unmod_lid=self.lid_unmod,
                     lid=self.lid_mod,
-                    optimize_clusters=optimize_clusters
+                    optimize_clusters=optimize_clusters,
                 )
 
                 if images is not None:
@@ -1201,49 +1621,53 @@ class CreateLandscapeSection(QFrame):
                     QMessageBox.critical(
                         self,
                         "Landscape Error",
-                        "Landscape failed. Please check the input or try again."
+                        "Landscape failed. Please check the input or try again.",
                     )
             else:
                 QMessageBox.critical(
                     self,
                     "Landscape Error",
-                    "Please select the unmod and modified versions of the same sequence and try again."
+                    "Please select the unmod and modified versions of the same sequence and try again.",
                 )
         except Exception as e:
             print(f"Landscape creation failed: {e}")
-            QMessageBox.critical(self, "Landscape Error", f"An unexpected error occurred: {e}")
+            QMessageBox.critical(
+                self, "Landscape Error", f"An unexpected error occurred: {e}"
+            )
         finally:
             self.create_button.setEnabled(True)
 
     def update_graphs(self, images):
-        # Remove old graphs from layout and UI
-        for graph in [self.graph1, self.graph2, self.graph3, self.graph4]:
-            self.graphs_layout.removeWidget(graph)
-            graph.setParent(None)
+        # Build new canvases
+        graph1 = self.create_sample_graph(images[0], label="HeatMap", parent=self)
+        graph2 = self.create_sample_graph(images[1], label="Dendrogram", parent=self)
+        graph3 = self.create_sample_graph(images[2], label="Read Corr", parent=self)
+        graph4 = self.create_sample_graph(images[3], label="Cluster Opt.", parent=self)
 
-        # Create new graphs using updated images
-        self.graph1 = self.create_sample_graph(images[0], label="HeatMap")
-        self.graph2 = self.create_sample_graph(images[1], label="Dendrogram")
-        self.graph3 = self.create_sample_graph(images[2], label="Read Corr")
-        self.graph4 = self.create_sample_graph(images[3], label="Cluster Opt.")
-
-        # Add them back to the layout
-        self.graphs_layout.addWidget(self.graph1)
-        self.graphs_layout.addWidget(self.graph2)
-        self.graphs_layout.addWidget(self.graph3)
-        self.graphs_layout.addWidget(self.graph4)
+        # Swap safely
+        self._replace_graphs(
+            (self.graphs_layout, "graph1", graph1),
+            (self.graphs_layout, "graph2", graph2),
+            (self.graphs_layout, "graph3", graph3),
+            (self.graphs_layout, "graph4", graph4),
+        )
 
         # Done
-        QMessageBox.information(self, "Landscape Complete", "Landscape analysis finished.")
+        QMessageBox.information(
+            self, "Landscape Complete", "Landscape analysis finished."
+        )
         self.create_button.setEnabled(True)
 
-    def create_sample_graph(self, image_path, label=None):
+    def create_sample_graph(self, image_path, label=None, parent=None):
+        parent = parent or self
         # Check if this is a default image
         if os.path.basename(image_path).startswith("default"):
             try:
                 # Load from DashML.GUI package
-                with importlib.resources.files("DashML.GUI").joinpath(os.path.basename(image_path)).open("rb") as f:
-                    image = mpimg.imread(f, format='png')
+                with importlib.resources.files("DashML.GUI").joinpath(
+                    os.path.basename(image_path)
+                ).open("rb") as f:
+                    image = mpimg.imread(f, format="png")
             except FileNotFoundError:
                 print(f"Default image {image_path} not found in DashML.GUI package.")
                 image = None
@@ -1258,24 +1682,84 @@ class CreateLandscapeSection(QFrame):
         # Fixed figure size to ensure all graphs have the same size
         fig = Figure(figsize=(6, 6))  # 6x6 inches fixed size
         canvas = FigureCanvas(fig)
+        canvas.setParent(parent)
         canvas.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
         ax = fig.add_subplot(111)
-        ax.axis('off')  # Hide axes lines and ticks
+        ax.axis("off")  # Hide axes lines and ticks
 
         if label is not None:
-            ax.set_title(label, fontsize=12, fontweight='bold', pad=10)
+            ax.set_title(label, fontsize=12, fontweight="bold", pad=10)
 
         if image is not None:
-            ax.imshow(image, aspect='auto')  # Scale naturally
+            ax.imshow(image, aspect="auto")  # Scale naturally
         else:
-            ax.text(0.5, 0.5, "No image", ha='center', va='center')
+            ax.text(0.5, 0.5, "No image", ha="center", va="center")
 
         # Adjust layout to make room for title
         fig.tight_layout()
         fig.subplots_adjust(top=0.85)  # Adjust top margin so title doesn't get cut off
 
+        self._canvases.append(canvas)
         return canvas
+
+    def _remove_canvas_widget(self, canvas: FigureCanvas):
+        """Close its figure, remove from layout, and delete the widget."""
+        try:
+            self.graphs_layout.removeWidget(canvas)
+        except Exception:
+            pass
+
+        fig = getattr(canvas, "figure", None)
+        if fig is not None:
+            try:
+                fig.clear()
+            except Exception:
+                pass
+            try:
+                import matplotlib.pyplot as plt
+
+                plt.close(fig)
+            except Exception:
+                pass
+
+        try:
+            canvas.deleteLater()
+        except Exception:
+            pass
+        try:
+            self._canvases.remove(canvas)
+        except ValueError:
+            pass
+
+    def _replace_graphs(self, *triples):
+        """
+        Replace graphs given as (layout, attr_name, new_canvas) triples.
+        Ensures old canvas is closed/deleted before adding the new one.
+        """
+        for layout, attr_name, new_canvas in triples:
+            old_canvas = getattr(self, attr_name, None)
+            if old_canvas is not None:
+                self._remove_canvas_widget(old_canvas)
+            setattr(self, attr_name, new_canvas)
+            layout.addWidget(new_canvas)
+
+    def cleanup(self):
+        """Public: call this when explicitly dispose the widget."""
+        self._cleanup_all()
+
+    def _cleanup_all(self):
+        """Close figures and delete canvases when this widget is destroyed."""
+        for c in list(self._canvases):
+            self._remove_canvas_widget(c)
+        self._canvases.clear()
+
+        # Also clear currently referenced graph widgets if still present
+        for name in ("graph1", "graph2", "graph3", "graph4"):
+            c = getattr(self, name, None)
+            if c is not None:
+                self._remove_canvas_widget(c)
+                setattr(self, name, None)
 
 
 class MainApp(QWidget):
@@ -1289,17 +1773,19 @@ class MainApp(QWidget):
 
         # Pass shared sample section to LoadBasecall
         self.load_basecall_section = LoadBasecall(self.sample_section)
-        self.load_basecall_section.request_start_worker.connect(self.handle_start_worker)
+        self.load_basecall_section.request_start_worker.connect(
+            self.handle_start_worker
+        )
 
         # Pass shared sample section to LoadSignal
         self.load_signal_section = LoadSignal(self.sample_section)
         self.load_signal_section.request_start_worker.connect(self.handle_start_worker)
 
-        #predict
+        # predict
         self.predict_section = PredictSection()
         self.sample_section.sample_changed.connect(self.predict_section.refresh_data)
 
-        #landscape
+        # landscape
         self.landscape_section = CreateLandscapeSection()
         self.sample_section.sample_changed.connect(self.landscape_section.refresh_data)
 
@@ -1310,6 +1796,9 @@ class MainApp(QWidget):
         # self.basecall_worker = None
         # self.signal_thread = None
         # self.signal_worker = None
+
+        self._active_threads = set()  # track active threads
+        self._active_workers = set()  # track active workers
 
     def init_ui(self):
         scroll = QScrollArea()
@@ -1326,7 +1815,9 @@ class MainApp(QWidget):
         container.setLayout(layout)
 
         # Apply responsive sizing
-        container.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+        container.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
+        )
         container.adjustSize()
 
         scroll.setWidget(container)
@@ -1339,31 +1830,54 @@ class MainApp(QWidget):
     def handle_start_worker(self, params):
         thread = QThread()
 
-        source = params.get('source')
-        if source == 'basecall':
+        source = params.get("source")
+        if source == "basecall":
             worker = BasecallWorker(
-                params['lid'], params['contig'], params['basecall_path'],
-                params['modification'], params['modification2']
+                source,  # preserve signature
+                params["lid"],
+                params["contig"],
+                params["basecall_path"],
+                params["modification"],
+                params["modification2"],
             )
-        elif source == 'signal':
+        elif source == "signal":
             worker = SignalWorker(
-                params['lid'], params['contig'], params['signal_path'],
-                params['modification'], params['modification2']
+                source,  # preserve signature
+                params["lid"],
+                params["contig"],
+                params["signal_path"],
+                params["modification"],
+                params["modification2"],
             )
         else:
             print(f"Unknown source: {source}")
             return
 
-        self._start_worker(thread, worker)
+        self._start_worker(thread, worker, source)
 
-    def _start_worker(self, thread, worker):
+    def _start_worker(self, thread, worker, source):
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.finished.connect(self.on_worker_finished)
         worker.error.connect(self.on_worker_error)
         worker.finished.connect(thread.quit)
         thread.finished.connect(thread.deleteLater)
+
         worker.finished.connect(worker.deleteLater)
+
+        # Track active threads/workers for Cleanup
+        self._active_threads.add(thread)
+        self._active_workers.add(worker)
+
+        # Remove from tracking once finished
+        def _cleanup_refs():
+            self._active_threads.discard(thread)
+            self._active_workers.discard(worker)
+
+        thread.finished.connect(_cleanup_refs)
+
+        worker._source = source  # for debug
+
         thread.start()
 
     def on_worker_finished(self, source, gpath1, gpath2):
@@ -1372,28 +1886,45 @@ class MainApp(QWidget):
 
         if source == "basecall":
             layout = self.load_basecall_section.basecall_graphs_layout
-            old1, old2 = self.load_basecall_section.basecall_graph1, self.load_basecall_section.basecall_graph2
-            new_graph1 = self.load_basecall_section.create_sample_graph(f"{source.capitalize()}: Avg Modification Rates",
-                                                                    gpath1)
-            new_graph2 = self.load_basecall_section.create_sample_graph(f"{source.capitalize()}: Modification by Position",
-                                                                    gpath2)
-            self.load_basecall_section.basecall_graph1 = new_graph1
-            self.load_basecall_section.basecall_graph2 = new_graph2
-        else:
+
+            new_graph1 = self.load_basecall_section.create_sample_graph(
+                f"{source.capitalize()}: Avg Modification Rates",
+                gpath1,
+                parent=self.load_basecall_section,
+            )
+            new_graph2 = self.load_basecall_section.create_sample_graph(
+                f"{source.capitalize()}: Modification by Position",
+                gpath2,
+                parent=self.load_basecall_section,
+            )
+            self.load_basecall_section._replace_graphs(
+                (layout, "basecall_graph1", new_graph1),
+                (layout, "basecall_graph2", new_graph2),
+            )
+        elif source == "signal":
             layout = self.load_signal_section.signal_graphs_layout
-            old1, old2 = self.load_signal_section.signal_graph1, self.load_basecall_section.signal_graph2
+
             new_graph1 = self.load_signal_section.create_sample_graph(
-                f"{source.capitalize()}: Average Signal Rates by Position", gpath1)
+                f"{source.capitalize()}: Average Signal Rates by Position",
+                gpath1,
+                parent=self.load_signal_section,
+            )
             new_graph2 = self.load_signal_section.create_sample_graph(
-                f"{source.capitalize()}: Average Dwell Time by Position", gpath2)
-            self.load_signal_section.signal_graph1 = new_graph1
-            self.load_signal_section.signal_graph2 = new_graph2
+                f"{source.capitalize()}: Average Dwell Time by Position",
+                gpath2,
+                parent=self.load_signal_section,
+            )
+            # Swap safely
+            self.load_signal_section._replace_graphs(
+                (layout, "signal_graph1", new_graph1),
+                (layout, "signal_graph2", new_graph2),
+            )
+        else:
+            print(f"[WARNING] Unknown source on finish: {source}")
+            return
 
-        layout.replaceWidget(old1, new_graph1)
-        layout.replaceWidget(old2, new_graph2)
-
-        old1.setParent(None)
-        old2.setParent(None)
+        # Do NOT call layout.replaceWidget + setParent(None); the section
+        # helper already closes figures, deletes widgets, and updates refs.
 
         # Clear references to allow garbage collection
         if source == "basecall":
@@ -1407,12 +1938,50 @@ class MainApp(QWidget):
         self.load_basecall_section.load_basecall_button.setEnabled(True)
         self.load_signal_section.load_signal_button.setEnabled(True)
 
+        # Add more explicit error handling if needed
+        try:
+            QMessageBox.critical(self, "Worker Error", message)
+        except Exception:
+            print(f"Worker error: {message}")
+
+    def closeEvent(self, event):
+        """
+        Ask sections to cleanup canvases/threads if they expose cleanup()
+        Gracefully stop any running threads
+        """
+        for section in [
+            self.load_basecall_section,
+            self.load_signal_section,
+            self.predict_section,
+            self.landscape_section,
+        ]:
+            try:
+                if hasattr(section, "cleanup"):
+                    section.cleanup()
+            except Exception:
+                pass
+
+        # Stop any still-running threads
+        for t in list(self._active_threads):
+            try:
+                if t.isRunning():
+                    t.quit()
+                    t.wait(2000)
+            except Exception:
+                pass
+        self._active_threads.clear()
+        self._active_workers.clear()
+
+        super().closeEvent(event)
+
+
 def main():
-     print("Launching GUI...")
-     app = QApplication(sys.argv)
-     window = MainApp()
-     window.show()
-     sys.exit(app.exec())
+    print("Launching GUI...")
+    app = QApplication(sys.argv)
+    window = MainApp()
+    window.show()
+    sys.exit(app.exec())
+
 
 if __name__ == "__main__":
     main()

@@ -33,7 +33,7 @@ def plot_modification(
     #### deprecated ####
     return
     ##### get positions and mods ############
-    # ----- data prep (no pyplot) -----
+    # ----- data prep -----
     modifications = np.asarray(mods, dtype=int)
     positions = modifications[:, 0].tolist()
     # ALBU: I assume the second column is counts
@@ -235,7 +235,7 @@ def plot_mismatch(
     #### deprecated for now ####
     return
     ##### get positions and mods ############
-    # ----- data prep (no pyplot) -----
+    # ----- data prep ----- #
     data = np.asarray(mismatches)
     positions = data[:, 0].tolist()
     num_mismatch = data[:, 1].astype(float).tolist()
@@ -259,7 +259,7 @@ def plot_mismatch(
     outdir = Path(save_path) / f"{dir_name}_Modification_Plots"
     outdir.mkdir(parents=True, exist_ok=True)
 
-    # ----- render without pyplot/global backend -----
+    # ----- render without global backend -----
     with matplotlib.rc_context({"font.size": 20}):
         fig = Figure(figsize=(figlen, 6), dpi=100)
         FigureCanvasAgg(fig)  # attach Agg renderer
@@ -305,13 +305,12 @@ def plot_average_mod_rate(df, dir_name="Default", save_path="./"):
     df2 = df.drop(columns=["Condition"], errors="ignore")
     df2 = df2 * 100.0  # percent
 
-    # --- Build figure without pyplot/global backend ---
+    # --- Build figure without global backend ---
     with _mpl_context({"font.size": 20}):
         fig = Figure(figsize=(12, 12), dpi=100)  # independent of GUI backend
         FigureCanvasAgg(fig)  # attach Agg renderer to this Figure
         ax = fig.add_subplot(111)
 
-        # Use pandas plotting but direct it to our Axes (no pyplot)
         df2.plot(kind="bar", rot=30, title="Overall Modification Rates", ax=ax)
 
         fig.tight_layout()
@@ -337,7 +336,7 @@ def plot_average_mod_by_pos_rate(df, dir_name="Default", save_path="./"):
     # x_scaled = min_max_scaler.fit_transform(x)
     # df = pd.DataFrame(x_scaled)
     # df = df.iloc[:, :] * 100
-    # --- Build figure without pyplot/global backend ---
+    # --- Build figure without global backend ---
     with _mpl_context({"font.size": 20}):
         fig = Figure(figsize=(12, 8), dpi=100)  # independent of GUI backend
         FigureCanvasAgg(fig)  # attach Agg renderer to this Figure
